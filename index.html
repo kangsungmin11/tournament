@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>신나는 토너먼트 대진표</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Jua (아이들이 좋아할 둥글둥글하고 귀여운 한글 폰트) & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti for Celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'jua': ['"Jua"', 'sans-serif'],
+                        'sans': ['"Noto Sans KR"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            yellow: '#FFD166',
+                            orange: '#F77F00',
+                            blue: '#118AB2',
+                            mint: '#06D6A0',
+                            pink: '#EF476F',
+                            navy: '#073B4C',
+                            bg: '#FFFDF7'
+                        }
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 2s infinite',
+                        'pop': 'pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'pulse-glow': 'pulseGlow 1.5s infinite alternate',
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(0.8)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' }
+                        },
+                        pulseGlow: {
+                            '0%': { boxShadow: '0 0 0 0 rgba(255, 209, 102, 0.85)' },
+                            '100%': { boxShadow: '0 0 0 14px rgba(255, 209, 102, 0)' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-6px)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FFFDF7;
+            background-image: radial-gradient(#FFD166 1.5px, transparent 1.5px), radial-gradient(#06D6A0 1.5px, #FFFDF7 1.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            color: #073B4C;
+            overflow-x: hidden;
+        }
+
+        body.bracket-active {
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .font-title {
+            font-family: 'Jua', sans-serif;
+        }
+
+        /* 3D Toy Button Effect */
+        .btn-toy {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(7, 59, 76, 0.25);
+        }
+        .btn-toy:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 rgba(7, 59, 76, 0.25);
+        }
+        .btn-toy:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(7, 59, 76, 0.25);
+        }
+
+        /* Custom Scrollbar for Bracket Area */
+        .bracket-scroll::-webkit-scrollbar {
+            height: 12px;
+            width: 12px;
+        }
+        .bracket-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        .bracket-scroll::-webkit-scrollbar-thumb {
+            background: #FFD166;
+            border-radius: 10px;
+            border: 3px solid #f1f5f9;
+        }
+        .bracket-scroll::-webkit-scrollbar-thumb:hover {
+            background: #F77F00;
+        }
+
+        /* Flying Winner Particle */
+        .flying-badge {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transition: all 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-origin: center center;
+        }
+
+        /* SVG Connector Line Animation */
+        .connector-path {
+            transition: stroke 0.5s ease, stroke-width 0.5s ease;
+        }
+        .connector-active {
+            stroke: #F77F00 !important;
+            stroke-width: 4.5px !important;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: dash 0.8s ease-out forwards;
+        }
+        @keyframes dash {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white/90 backdrop-blur-md border-b-4 border-brand-yellow sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-brand-yellow rounded-2xl flex items-center justify-center text-2xl shadow-inner border-2 border-brand-orange">
+                    🏆
+                </div>
+                <div>
+                    <h1 class="font-title text-2xl sm:text-3xl text-brand-navy tracking-wide">신나는 토너먼트 대진표</h1>
+                    <p class="text-xs sm:text-sm text-gray-500 font-medium">아래에서 위로! 이긴 친구를 클릭해서 꼭대기 우승컵까지 올려보세요!</p>
+                </div>
+            </div>
+
+            <!-- 헤더 컨트롤 버튼 (대진표 화면일 때 주로 활성화) -->
+            <div id="headerControls" class="hidden flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <!-- 세로모드 / 가로모드 전환 스위치 -->
+                <div class="bg-gray-100 p-1 rounded-xl flex items-center border border-gray-200">
+                    <button id="btnModeVertical" onclick="setLayoutMode('vertical')" class="px-2.5 py-1 rounded-lg font-title text-xs sm:text-sm bg-brand-yellow text-brand-navy shadow-2xs transition flex items-center gap-1">
+                        <i class="fa-solid fa-up-long"></i> <span>세로모드</span>
+                    </button>
+                    <button id="btnModeHorizontal" onclick="setLayoutMode('horizontal')" class="px-2.5 py-1 rounded-lg font-title text-xs sm:text-sm text-gray-500 hover:text-brand-navy transition flex items-center gap-1">
+                        <i class="fa-solid fa-arrows-left-right"></i> <span>가로모드</span>
+                    </button>
+                </div>
+
+                <!-- 전체보기 / 크게보기(줌) 전환 버튼 -->
+                <button id="btnToggleZoom" onclick="toggleZoomMode()" class="btn-toy bg-brand-mint text-brand-navy font-title px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i> <span>크게 보기</span>
+                </button>
+
+                <button onclick="openConfirmModal('shuffle')" class="btn-toy bg-brand-blue text-white font-title px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-shuffle"></i> <span>다시 섞기</span>
+                </button>
+                <button onclick="openConfirmModal('reset')" class="btn-toy bg-brand-pink text-white font-title px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-pen"></i> <span>인원 수정</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-grow flex flex-col items-center justify-center p-4 sm:p-6">
+        
+        <!-- ==========================================
+             1. 참가자 설정 화면 (Setup View)
+             ========================================== -->
+        <section id="setupView" class="w-full max-w-3xl bg-white rounded-3xl shadow-xl border-4 border-brand-blue p-6 sm:p-8 animate-pop">
+            <div class="text-center mb-6">
+                <span class="inline-block bg-brand-mint/20 text-brand-navy font-title px-4 py-1 rounded-full text-sm mb-2">STEP 1. 선수 & 캐릭터 등록</span>
+                <h2 class="font-title text-3xl sm:text-4xl text-brand-navy">누가 누가 참가하나요?</h2>
+                <p class="text-gray-600 mt-1 text-sm sm:text-base">인원수를 고르고 친구 이름을 적어주세요! (캐릭터 아이콘을 누르면 모양이 바뀌어요)</p>
+            </div>
+
+            <!-- 빠른 인원 설정 & 예시 버튼 -->
+            <div class="bg-blue-50/70 rounded-2xl p-4 mb-6 border-2 border-blue-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-title text-lg text-brand-navy">빠른 인원 설정:</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="setQuickCount(4)" class="bg-white hover:bg-brand-yellow border-2 border-brand-blue/30 font-title px-3 py-1 rounded-xl text-sm transition">4명</button>
+                            <button type="button" onclick="setQuickCount(5)" class="bg-white hover:bg-brand-yellow border-2 border-brand-orange/40 text-brand-orange font-title px-3 py-1 rounded-xl text-sm transition">5명 (홀수)</button>
+                            <button type="button" onclick="setQuickCount(7)" class="bg-white hover:bg-brand-yellow border-2 border-brand-orange/40 text-brand-orange font-title px-3 py-1 rounded-xl text-sm transition">7명 (홀수)</button>
+                            <button type="button" onclick="setQuickCount(8)" class="bg-white hover:bg-brand-yellow border-2 border-brand-blue/30 font-title px-3 py-1 rounded-xl text-sm transition">8명</button>
+                            <button type="button" onclick="setQuickCount(13)" class="bg-white hover:bg-brand-yellow border-2 border-brand-orange/40 text-brand-orange font-title px-3 py-1 rounded-xl text-sm transition">13명 (홀수)</button>
+                            <button type="button" onclick="setQuickCount(16)" class="bg-white hover:bg-brand-yellow border-2 border-brand-blue/30 font-title px-3 py-1 rounded-xl text-sm transition">16명</button>
+                        </div>
+                    </div>
+                    <button type="button" onclick="fillSampleNames()" class="text-brand-blue hover:text-brand-orange font-bold text-sm underline flex items-center gap-1">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> 귀여운 동물 이름 채우기
+                    </button>
+                </div>
+
+                <!-- 인원수 직접 숫자 입력 영역 (홀수 인원 자유 설정) -->
+                <div class="pt-2.5 border-t border-blue-200/60 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label for="customCountInput" class="font-title text-base sm:text-lg text-brand-navy flex items-center gap-1.5">
+                            <i class="fa-solid fa-users text-brand-blue"></i> 인원 직접 입력:
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="customCountInput" min="2" max="32" value="4"
+                                onkeydown="if(event.key==='Enter'){ event.preventDefault(); applyCustomCount(); }"
+                                class="w-20 text-center font-title text-lg bg-white border-2 border-brand-blue/40 focus:border-brand-blue focus:outline-none rounded-xl py-1 px-2 text-brand-navy">
+                            <span class="font-bold text-sm text-gray-600">명</span>
+                            <button type="button" onclick="applyCustomCount()" class="btn-toy bg-brand-blue text-white font-title px-4 py-1.5 rounded-xl text-sm">
+                                인원 적용
+                            </button>
+                        </div>
+                    </div>
+                    <span class="text-xs text-brand-blue font-bold">
+                        * 3명, 5명, 7명 등 홀수도 부전승이 자동 배정돼요!
+                    </span>
+                </div>
+            </div>
+
+            <!-- 입력 방식 선택 탭 -->
+            <div class="flex gap-2 mb-4 border-b-2 border-gray-100 pb-2">
+                <button id="tabListBtn" onclick="switchInputMode('list')" class="font-title text-lg px-4 py-2 rounded-xl bg-brand-yellow text-brand-navy shadow-sm transition">
+                    <i class="fa-solid fa-list-ol mr-1"></i> 한 명씩 입력 (<span id="playerCountBadge">4</span>명)
+                </button>
+                <button id="tabBulkBtn" onclick="switchInputMode('bulk')" class="font-title text-lg px-4 py-2 rounded-xl bg-gray-100 text-gray-500 hover:bg-gray-200 transition">
+                    <i class="fa-solid fa-align-left mr-1"></i> 한꺼번에 붙여넣기
+                </button>
+            </div>
+
+            <!-- 모드 A: 개별 입력 칸 목록 -->
+            <div id="listInputArea" class="space-y-3">
+                <div id="playerInputsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto p-1 pr-2 bracket-scroll">
+                    <!-- 자바스크립트로 동적 생성됨 -->
+                </div>
+                <div class="pt-2 flex justify-center">
+                    <button onclick="addPlayerInput()" class="w-full sm:w-auto bg-brand-mint/20 hover:bg-brand-mint/30 text-brand-navy border-2 border-dashed border-brand-mint font-title px-6 py-2.5 rounded-2xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-brand-mint text-xl"></i> 친구 추가하기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 모드 B: 텍스트 일괄 입력 -->
+            <div id="bulkInputArea" class="hidden space-y-3">
+                <textarea id="bulkTextarea" rows="7" class="w-full rounded-2xl border-2 border-gray-300 focus:border-brand-blue focus:outline-none p-4 text-base leading-relaxed" placeholder="친구들의 이름을 한 줄에 한 명씩, 또는 쉼표(,)로 구분해서 적어주세요!&#10;예시:&#10;김민준, 이서연, 박도윤, 최지우"></textarea>
+                <p class="text-xs text-gray-500 text-right">* 빈 칸은 자동으로 제외됩니다.</p>
+            </div>
+
+            <!-- 경고 메시지 박스 (alert 대신 사용) -->
+            <div id="setupErrorBox" class="hidden mt-4 bg-red-50 border-2 border-brand-pink text-brand-pink px-4 py-3 rounded-2xl font-bold text-sm flex items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation text-lg"></i>
+                <span id="setupErrorText">최소 2명 이상의 참가자가 필요해요!</span>
+            </div>
+
+            <!-- 하단 시작 버튼 -->
+            <div class="mt-8 flex flex-col sm:flex-row gap-3">
+                <button onclick="startTournament(true)" class="btn-toy flex-1 bg-brand-yellow text-brand-navy font-title text-xl py-4 rounded-2xl flex items-center justify-center gap-2 border-2 border-brand-orange/40">
+                    <i class="fa-solid fa-shuffle"></i> 대진표 만들기 (무작위 섞기)
+                </button>
+                <button onclick="startTournament(false)" class="btn-toy sm:w-auto px-6 bg-brand-mint text-brand-navy font-title text-lg py-4 rounded-2xl flex items-center justify-center gap-2 border-2 border-brand-navy/10">
+                    <i class="fa-solid fa-arrow-down-1-9"></i> 입력 순서대로
+                </button>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             2. 토너먼트 대진표 화면 (세로 피라미드 / 가로 양방향 대진표 + 스마트 줌)
+             ========================================== -->
+        <section id="bracketView" class="hidden w-full h-full flex-1 flex-col items-center justify-between overflow-hidden">
+            <!-- 안내 배너 -->
+            <div id="bracketBanner" class="bg-white/95 border-2 border-brand-yellow rounded-2xl px-4 py-1.5 mb-2 shadow-sm flex flex-wrap items-center justify-center gap-2 text-center shrink-0">
+                <span id="tournamentSizeBadge" class="bg-brand-orange text-white font-title px-3 py-0.5 rounded-xl text-xs sm:text-sm">8강 토너먼트</span>
+                <p id="bracketGuideText" class="font-bold text-brand-navy text-xs sm:text-sm">
+                    🚀 아래층부터 시작! <span class="text-brand-orange underline decoration-wavy">이긴 친구의 캐릭터 카드</span>를 클릭하면 위쪽 라운드로 올라가요!
+                </p>
+                <span id="panHintBadge" class="hidden bg-brand-blue/10 text-brand-blue font-bold px-2.5 py-0.5 rounded-full text-xs">
+                    ✋ 화면을 마우스/손가락으로 드래그해서 이동할 수 있어요!
+                </span>
+            </div>
+
+            <!-- 스크롤 없이 한 화면에 자동 맞춤 및 드래그 이동 가능한 뷰포트 영역 -->
+            <div id="bracketViewport" class="w-full flex-1 flex items-center justify-center overflow-hidden relative select-none cursor-grab active:cursor-grabbing">
+                <div id="bracketCanvas" class="relative flex flex-col items-center justify-center min-w-max p-3 origin-center transition-transform duration-200 ease-out">
+                    <!-- 연결선 SVG 레이어 -->
+                    <svg id="bracketSvg" class="absolute inset-0 w-full h-full pointer-events-none z-0"></svg>
+                    
+                    <!-- 대진표 본문 (세로모드: 위->아래 피라미드 / 가로모드: 왼쪽-중앙결승-오른쪽 대진표) -->
+                    <div id="pyramidContainer" class="relative z-10 flex flex-col items-center gap-8 sm:gap-10"></div>
+                </div>
+
+                <!-- 우측 하단 줌/위치 리셋 플로팅 컨트롤 -->
+                <div class="absolute bottom-3 right-3 z-30 flex items-center gap-1.5 bg-white/90 backdrop-blur-xs border-2 border-brand-blue/30 rounded-2xl p-1.5 shadow-md">
+                    <button type="button" onclick="adjustManualZoom(-0.15)" title="축소" class="w-8 h-8 rounded-xl bg-gray-100 hover:bg-brand-yellow text-brand-navy font-bold flex items-center justify-center transition">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </button>
+                    <button type="button" onclick="resetViewportFit()" title="한 화면에 꽉 차게 맞추기" class="px-2.5 h-8 rounded-xl bg-brand-blue/10 hover:bg-brand-yellow text-brand-navy font-title text-xs flex items-center gap-1 transition">
+                        <i class="fa-solid fa-expand"></i> <span id="zoomPercentLabel">100%</span>
+                    </button>
+                    <button type="button" onclick="adjustManualZoom(0.15)" title="확대" class="w-8 h-8 rounded-xl bg-gray-100 hover:bg-brand-yellow text-brand-navy font-bold flex items-center justify-center transition">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==========================================
+         3. 우승자 축하 모달 (Champion Modal)
+         ========================================== -->
+    <div id="championModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-brand-navy/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl border-8 border-brand-yellow max-w-md w-full p-8 text-center shadow-2xl relative overflow-hidden animate-pop">
+            <!-- 배경 빛줄기 장식 -->
+            <div class="absolute -top-20 -left-20 w-40 h-40 bg-brand-yellow/30 rounded-full blur-2xl"></div>
+            <div class="absolute -bottom-20 -right-20 w-40 h-40 bg-brand-mint/30 rounded-full blur-2xl"></div>
+
+            <div class="relative z-10 flex flex-col items-center">
+                <div class="text-6xl mb-1 animate-bounce-slow inline-block drop-shadow-md">👑</div>
+                <div class="inline-block bg-brand-pink text-white font-title px-4 py-1 rounded-full text-sm mb-3">
+                    최종 우승을 축하합니다!
+                </div>
+                
+                <!-- 우승자 아바타 배지 -->
+                <div id="championAvatarDisplay" class="w-24 h-24 rounded-3xl flex items-center justify-center text-5xl shadow-lg border-4 border-brand-yellow mb-3 bg-amber-100">
+                    🦁
+                </div>
+
+                <h2 class="font-title text-xl text-gray-500">영광의 챔피언은</h2>
+                <div id="championNameDisplay" class="font-title text-3xl sm:text-4xl text-brand-orange my-2 py-2.5 px-6 bg-yellow-50 rounded-2xl border-4 border-dashed border-brand-yellow break-keep w-full">
+                    우승자 이름
+                </div>
+                <p class="text-gray-600 font-bold mb-6 mt-2">모두 큰 박수로 축하해주세요! 👏👏👏</p>
+
+                <div class="flex flex-col sm:flex-row gap-3 w-full">
+                    <button onclick="closeChampionModal()" class="btn-toy flex-1 bg-gray-100 text-brand-navy font-title py-3 rounded-xl text-lg">
+                        대진표 보기
+                    </button>
+                    <button onclick="replaySamePlayers()" class="btn-toy flex-1 bg-brand-mint text-brand-navy font-title py-3 rounded-xl text-lg">
+                        한 번 더 하기!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         4. 커스텀 확인 모달 (Confirm Modal - confirm() 대체)
+         ========================================== -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-brand-navy/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl border-4 border-brand-blue max-w-sm w-full p-6 text-center shadow-xl animate-pop">
+            <div id="confirmIcon" class="text-5xl mb-3">🔄</div>
+            <h3 id="confirmTitle" class="font-title text-2xl text-brand-navy mb-2">다시 섞을까요?</h3>
+            <p id="confirmDesc" class="text-gray-600 text-sm mb-6">현재 진행 중인 대진표가 초기화되고 새로운 대진표가 만들어집니다.</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-title py-3 rounded-xl transition">
+                    취소
+                </button>
+                <button id="confirmActionBtn" class="btn-toy flex-1 bg-brand-blue text-white font-title py-3 rounded-xl">
+                    확인
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         JAVASCRIPT 로직
+         ========================================== -->
+    <script>
+        // --- 전역 상태 관리 ---
+        let inputMode = 'list'; // 'list' 또는 'bulk'
+        let playerEntries = []; // [{ name: string, avatarIdx: number }]
+        let currentPlayers = []; // 토너먼트 참가자 객체 배열 [{ id, name, avatar }]
+        let roundsData = [];     // 라운드별 매치 데이터 2차원 배열 (0: 1라운드 ~ N-1: 결승전)
+        let championPlayer = null; // 최종 우승자 객체
+        let isAnimating = false; // 중복 클릭 방지 플래그
+
+        // 레이아웃 모드 및 줌/팬 상태
+        let layoutMode = 'vertical'; // 'vertical'(아래->위) 또는 'horizontal'(양쪽->중앙 결승)
+        let isZoomedIn = false;      // 크게 보기 모드 여부
+        let baseFitScale = 1;        // 한 화면 맞춤 기본 배율
+        let currentScale = 1;        // 현재 적용된 배율
+        let panX = 0;                // 드래그 X 이동량
+        let panY = 0;                // 드래그 Y 이동량
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let hasMovedDuringDrag = false;
+
+        // 아이들이 좋아할 귀여운 동물/캐릭터 아바타 테마 목록
+        const avatarThemes = [
+            { emoji: '🦁', bg: 'bg-amber-100', border: 'border-amber-300', ring: '#FCD34D' },
+            { emoji: '🐰', bg: 'bg-pink-100', border: 'border-pink-300', ring: '#F9A8D4' },
+            { emoji: '🐯', bg: 'bg-orange-100', border: 'border-orange-300', ring: '#FDBA74' },
+            { emoji: '🐼', bg: 'bg-slate-100', border: 'border-slate-300', ring: '#CBD5E1' },
+            { emoji: '🦊', bg: 'bg-red-100', border: 'border-red-300', ring: '#FCA5A5' },
+            { emoji: '🐸', bg: 'bg-emerald-100', border: 'border-emerald-300', ring: '#6EE7B7' },
+            { emoji: '🐧', bg: 'bg-sky-100', border: 'border-sky-300', ring: '#7DD3FC' },
+            { emoji: '🐨', bg: 'bg-gray-100', border: 'border-gray-300', ring: '#D1D5DB' },
+            { emoji: '🐶', bg: 'bg-amber-50', border: 'border-amber-200', ring: '#FDE68A' },
+            { emoji: '🐱', bg: 'bg-purple-100', border: 'border-purple-300', ring: '#D8B4FE' },
+            { emoji: '🦄', bg: 'bg-fuchsia-100', border: 'border-fuchsia-300', ring: '#F0ABFC' },
+            { emoji: '🐙', bg: 'bg-rose-100', border: 'border-rose-300', ring: '#FDA4AF' },
+            { emoji: '🦖', bg: 'bg-lime-100', border: 'border-lime-300', ring: '#BEF264' },
+            { emoji: '🐬', bg: 'bg-blue-100', border: 'border-blue-300', ring: '#93C5FD' },
+            { emoji: '🐥', bg: 'bg-yellow-50', border: 'border-yellow-200', ring: '#FEF08A' },
+            { emoji: '🦉', bg: 'bg-indigo-100', border: 'border-indigo-300', ring: '#A5B4FC' },
+            { emoji: '🐿️', bg: 'bg-orange-50', border: 'border-orange-200', ring: '#FED7AA' },
+            { emoji: '🐳', bg: 'bg-teal-100', border: 'border-teal-300', ring: '#5EEAD4' },
+            { emoji: '🐝', bg: 'bg-amber-100', border: 'border-yellow-400', ring: '#FACC15' }
+        ];
+
+        // 귀여운 동물 이름 샘플
+        const sampleAnimals = [
+            '용감한 사자', '날쌘 토끼', '씩씩한 호랑이', '귀여운 판다',
+            '영리한 여우', '점프 개구리', '뒤뚱 펭귄', '잠꾸러기 코알라',
+            '명랑 강아지', '새침 고양이', '무지개 유니콘', '춤추는 문어',
+            '으르렁 공룡', '파도 돌고래', '삐약 병아리', '똑똑 부엉이',
+            '도토리 다람쥐', '푸른 고래', '부지런 꿀벌', '반짝 별님',
+            '달콤 딸기', '상큼 레몬', '튼튼 거북이', '날개 독수리',
+            '하얀 백곰', '줄무늬 얼룩말', '긴목 기린', '재주꾼 원숭이',
+            '웃는 하마', '작은 고슴도치', '행복한 수달', '씩씩한 늑대'
+        ];
+
+        // 페이지 로드 시 초기 4명 설정 및 뷰포트 드래그/휠/리사이즈 이벤트 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            setQuickCount(4);
+            initViewportPanAndZoom();
+        });
+
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('bracketView').classList.contains('hidden')) {
+                fitBracketToScreen();
+            }
+        });
+
+        // ==========================================
+        // 0. 레이아웃 모드(세로/가로) 및 스마트 줌/드래그 제어
+        // ==========================================
+
+        function setLayoutMode(mode) {
+            layoutMode = mode;
+            const btnV = document.getElementById('btnModeVertical');
+            const btnH = document.getElementById('btnModeHorizontal');
+            const guideText = document.getElementById('bracketGuideText');
+
+            if (mode === 'vertical') {
+                btnV.className = "px-2.5 py-1 rounded-lg font-title text-xs sm:text-sm bg-brand-yellow text-brand-navy shadow-2xs transition flex items-center gap-1";
+                btnH.className = "px-2.5 py-1 rounded-lg font-title text-xs sm:text-sm text-gray-500 hover:text-brand-navy transition flex items-center gap-1";
+                if (guideText) {
+                    guideText.innerHTML = '🚀 아래층부터 시작! <span class="text-brand-orange underline decoration-wavy">이긴 친구의 캐릭터 카드</span>를 클릭하면 위쪽 라운드로 올라가요!';
+                }
+            } else {
+                btnH.className = "px-2.5 py-1 rounded-lg font-title text-xs sm:text-sm bg-brand-yellow text-brand-navy shadow-2xs transition flex items-center gap-1";
+                btnV.className = "px-2.5 py-1 rounded-lg font-title text-xs sm:text-sm text-gray-500 hover:text-brand-navy transition flex items-center gap-1";
+                if (guideText) {
+                    guideText.innerHTML = '⚔️ 양쪽에서 중앙 결승으로! <span class="text-brand-orange underline decoration-wavy">이긴 친구의 캐릭터 카드</span>를 클릭해 우승컵까지 올려보세요!';
+                }
+            }
+
+            isZoomedIn = false;
+            panX = 0;
+            panY = 0;
+            updateZoomToggleBtn();
+            renderBracket();
+        }
+
+        function toggleZoomMode() {
+            isZoomedIn = !isZoomedIn;
+            if (isZoomedIn) {
+                currentScale = Math.max(1.0, baseFitScale * 1.45);
+            } else {
+                currentScale = baseFitScale;
+                panX = 0;
+                panY = 0;
+            }
+            updateZoomToggleBtn();
+            applyCanvasTransform();
+        }
+
+        function adjustManualZoom(delta) {
+            isZoomedIn = true;
+            currentScale = Math.min(2.5, Math.max(0.3, currentScale + delta));
+            updateZoomToggleBtn();
+            applyCanvasTransform();
+        }
+
+        function updateZoomToggleBtn() {
+            const btn = document.getElementById('btnToggleZoom');
+            const panHint = document.getElementById('panHintBadge');
+            if (!btn) return;
+
+            if (isZoomedIn) {
+                btn.innerHTML = '<i class="fa-solid fa-compress"></i> <span>한눈에 보기</span>';
+                btn.className = "btn-toy bg-brand-yellow text-brand-navy font-title px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5";
+                if (panHint) panHint.classList.remove('hidden');
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus"></i> <span>크게 보기</span>';
+                btn.className = "btn-toy bg-brand-mint text-brand-navy font-title px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5";
+                if (panHint) panHint.classList.add('hidden');
+            }
+        }
+
+        function applyCanvasTransform() {
+            const canvas = document.getElementById('bracketCanvas');
+            const zoomLabel = document.getElementById('zoomPercentLabel');
+            if (canvas) {
+                canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${currentScale})`;
+            }
+            if (zoomLabel) {
+                zoomLabel.textContent = `${Math.round(currentScale * 100)}%`;
+            }
+        }
+
+        function initViewportPanAndZoom() {
+            const viewport = document.getElementById('bracketViewport');
+            if (!viewport) return;
+
+            viewport.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                isDragging = true;
+                hasMovedDuringDrag = false;
+                dragStartX = e.clientX - panX;
+                dragStartY = e.clientY - panY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const nextX = e.clientX - dragStartX;
+                const nextY = e.clientY - dragStartY;
+                if (Math.abs(nextX - panX) > 4 || Math.abs(nextY - panY) > 4) {
+                    hasMovedDuringDrag = true;
+                }
+                panX = nextX;
+                panY = nextY;
+                applyCanvasTransform();
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            viewport.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    hasMovedDuringDrag = false;
+                    dragStartX = e.touches[0].clientX - panX;
+                    dragStartY = e.touches[0].clientY - panY;
+                }
+            }, { passive: true });
+
+            viewport.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                const nextX = e.touches[0].clientX - dragStartX;
+                const nextY = e.touches[0].clientY - dragStartY;
+                if (Math.abs(nextX - panX) > 4 || Math.abs(nextY - panY) > 4) {
+                    hasMovedDuringDrag = true;
+                }
+                panX = nextX;
+                panY = nextY;
+                applyCanvasTransform();
+            }, { passive: true });
+
+            viewport.addEventListener('touchend', () => {
+                isDragging = false;
+            });
+
+            viewport.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.1 : -0.1;
+                adjustManualZoom(delta);
+            }, { passive: false });
+        }
+
+        function resetViewportFit() {
+            isZoomedIn = false;
+            panX = 0;
+            panY = 0;
+            updateZoomToggleBtn();
+            fitBracketToScreen();
+        }
+
+        // ==========================================
+        // 1. 참가자 설정 화면 로직
+        // ==========================================
+
+        function switchInputMode(mode) {
+            inputMode = mode;
+            const tabListBtn = document.getElementById('tabListBtn');
+            const tabBulkBtn = document.getElementById('tabBulkBtn');
+            const listArea = document.getElementById('listInputArea');
+            const bulkArea = document.getElementById('bulkInputArea');
+
+            if (mode === 'list') {
+                tabListBtn.className = "font-title text-lg px-4 py-2 rounded-xl bg-brand-yellow text-brand-navy shadow-sm transition";
+                tabBulkBtn.className = "font-title text-lg px-4 py-2 rounded-xl bg-gray-100 text-gray-500 hover:bg-gray-200 transition";
+                listArea.classList.remove('hidden');
+                bulkArea.classList.add('hidden');
+            } else {
+                tabBulkBtn.className = "font-title text-lg px-4 py-2 rounded-xl bg-brand-yellow text-brand-navy shadow-sm transition";
+                tabListBtn.className = "font-title text-lg px-4 py-2 rounded-xl bg-gray-100 text-gray-500 hover:bg-gray-200 transition";
+                bulkArea.classList.remove('hidden');
+                listArea.classList.add('hidden');
+            }
+            hideSetupError();
+        }
+
+        function setQuickCount(count) {
+            const targetCount = Math.min(32, Math.max(2, parseInt(count, 10) || 4));
+            const customInput = document.getElementById('customCountInput');
+            if (customInput) customInput.value = targetCount;
+
+            if (inputMode !== 'list') switchInputMode('list');
+
+            const nextEntries = [];
+            for (let i = 0; i < targetCount; i++) {
+                if (playerEntries[i]) {
+                    nextEntries.push(playerEntries[i]);
+                } else {
+                    nextEntries.push({
+                        name: '',
+                        avatarIdx: i % avatarThemes.length
+                    });
+                }
+            }
+            playerEntries = nextEntries;
+            renderPlayerInputs();
+            hideSetupError();
+        }
+
+        function applyCustomCount() {
+            const customInput = document.getElementById('customCountInput');
+            const val = parseInt(customInput.value, 10);
+            if (isNaN(val) || val < 2 || val > 32) {
+                showSetupError('참가 인원은 2명에서 32명 사이로 입력해주세요!');
+                return;
+            }
+            setQuickCount(val);
+        }
+
+        function renderPlayerInputs() {
+            const grid = document.getElementById('playerInputsGrid');
+            const badge = document.getElementById('playerCountBadge');
+            const customInput = document.getElementById('customCountInput');
+
+            badge.textContent = playerEntries.length;
+            if (customInput) customInput.value = playerEntries.length;
+            grid.innerHTML = '';
+
+            playerEntries.forEach((entry, idx) => {
+                const av = avatarThemes[entry.avatarIdx % avatarThemes.length];
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 bg-gray-50 p-2 rounded-2xl border-2 border-gray-200 focus-within:border-brand-blue transition';
+
+                row.innerHTML = `
+                    <button type="button" onclick="cyclePlayerAvatar(${idx})" title="클릭해서 캐릭터 변경"
+                        class="w-10 h-10 rounded-xl ${av.bg} border-2 ${av.border} flex items-center justify-center text-xl shrink-0 hover:scale-105 active:scale-95 transition shadow-2xs">
+                        ${av.emoji}
+                    </button>
+                    <span class="font-title text-sm text-brand-blue w-6 text-center shrink-0">${idx + 1}</span>
+                    <input type="text" value="${escapeHtml(entry.name)}" placeholder="친구 ${idx + 1} 이름"
+                        oninput="updatePlayerName(${idx}, this.value)"
+                        class="flex-1 min-w-0 bg-transparent font-bold text-brand-navy focus:outline-none text-sm sm:text-base">
+                    ${playerEntries.length > 2 ? `
+                        <button type="button" onclick="removePlayerInput(${idx})" title="삭제"
+                            class="w-7 h-7 rounded-lg text-gray-400 hover:text-brand-pink hover:bg-red-50 flex items-center justify-center transition shrink-0">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    ` : ''}
+                `;
+                grid.appendChild(row);
+            });
+        }
+
+        function cyclePlayerAvatar(idx) {
+            playerEntries[idx].avatarIdx = (playerEntries[idx].avatarIdx + 1) % avatarThemes.length;
+            renderPlayerInputs();
+        }
+
+        function updatePlayerName(idx, val) {
+            playerEntries[idx].name = val;
+        }
+
+        function addPlayerInput() {
+            if (playerEntries.length >= 32) {
+                showSetupError('최대 32명까지 참가할 수 있어요!');
+                return;
+            }
+            playerEntries.push({
+                name: '',
+                avatarIdx: playerEntries.length % avatarThemes.length
+            });
+            renderPlayerInputs();
+            hideSetupError();
+        }
+
+        function removePlayerInput(idx) {
+            if (playerEntries.length <= 2) return;
+            playerEntries.splice(idx, 1);
+            renderPlayerInputs();
+        }
+
+        function fillSampleNames() {
+            if (inputMode !== 'list') switchInputMode('list');
+            playerEntries.forEach((entry, idx) => {
+                entry.name = sampleAnimals[idx % sampleAnimals.length];
+            });
+            renderPlayerInputs();
+            hideSetupError();
+        }
+
+        function showSetupError(msg) {
+            const box = document.getElementById('setupErrorBox');
+            const text = document.getElementById('setupErrorText');
+            text.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function hideSetupError() {
+            document.getElementById('setupErrorBox').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 2. 토너먼트 대진 데이터 생성 (홀수 인원 부전승 균등 분산)
+        // ==========================================
+
+        function startTournament(shouldShuffle) {
+            let players = [];
+
+            if (inputMode === 'list') {
+                players = playerEntries.map((entry, idx) => ({
+                    id: `p-${idx}-${Date.now()}`,
+                    name: entry.name.trim() || `친구 ${idx + 1}`,
+                    avatar: avatarThemes[entry.avatarIdx % avatarThemes.length],
+                    isBye: false
+                }));
+            } else {
+                const rawText = document.getElementById('bulkTextarea').value;
+                const names = rawText
+                    .split(/[\n,]+/)
+                    .map(s => s.trim())
+                    .filter(Boolean);
+
+                if (names.length < 2) {
+                    showSetupError('최소 2명 이상의 이름을 입력해주세요!');
+                    return;
+                }
+                if (names.length > 32) {
+                    showSetupError('최대 32명까지 입력할 수 있어요!');
+                    return;
+                }
+
+                players = names.map((name, idx) => ({
+                    id: `p-${idx}-${Date.now()}`,
+                    name,
+                    avatar: avatarThemes[idx % avatarThemes.length],
+                    isBye: false
+                }));
+            }
+
+            if (players.length < 2) {
+                showSetupError('최소 2명 이상의 참가자가 필요해요!');
+                return;
+            }
+
+            hideSetupError();
+            currentPlayers = players;
+            buildBracketData(currentPlayers, shouldShuffle);
+
+            // 화면 전환 (스크롤 없는 100vh 뷰포트 활성화)
+            document.body.classList.add('bracket-active');
+            const mainEl = document.querySelector('main');
+            mainEl.classList.remove('p-4', 'sm:p-6');
+            mainEl.classList.add('p-2', 'sm:p-3', 'overflow-hidden', 'h-[calc(100vh-76px)]');
+
+            document.getElementById('setupView').classList.add('hidden');
+            const bracketView = document.getElementById('bracketView');
+            bracketView.classList.remove('hidden');
+            bracketView.classList.add('flex');
+            document.getElementById('headerControls').classList.remove('hidden');
+
+            // 17명 이상 대규모 인원이면 기본으로 가로모드를 추천해 가독성 극대화
+            if (players.length >= 17) {
+                setLayoutMode('horizontal');
+            } else {
+                setLayoutMode('vertical');
+            }
+        }
+
+        function buildBracketData(players, shouldShuffle) {
+            championPlayer = null;
+            const list = [...players];
+            if (shouldShuffle) {
+                for (let i = list.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [list[i], list[j]] = [list[j], list[i]];
+                }
+            }
+
+            const totalCount = list.length;
+            const totalRounds = Math.ceil(Math.log2(totalCount));
+            const bracketSize = Math.pow(2, totalRounds);
+            const firstRoundMatchCount = bracketSize / 2;
+            const byeCount = bracketSize - totalCount;
+
+            // 부전승이 대진표 전체에 고르게 퍼지도록 매치 인덱스 계산
+            const byeMatchIndices = new Set();
+            for (let b = 0; b < byeCount; b++) {
+                const idx = Math.floor((b * firstRoundMatchCount) / byeCount);
+                byeMatchIndices.add(idx);
+            }
+
+            // 전체 라운드 구조 초기화
+            roundsData = [];
+            for (let r = 0; r < totalRounds; r++) {
+                const matchCount = Math.pow(2, totalRounds - 1 - r);
+                const roundMatches = [];
+                for (let m = 0; m < matchCount; m++) {
+                    roundMatches.push({
+                        round: r,
+                        matchIndex: m,
+                        p1: null,
+                        p2: null,
+                        winner: null,
+                        isBye: false
+                    });
+                }
+                roundsData.push(roundMatches);
+            }
+
+            // 1라운드(round 0) 슬롯 채우기 및 부전승 자동 진출
+            let playerCursor = 0;
+            for (let m = 0; m < firstRoundMatchCount; m++) {
+                const match = roundsData[0][m];
+                if (byeMatchIndices.has(m)) {
+                    const p1 = list[playerCursor++];
+                    match.p1 = p1;
+                    match.p2 = { id: `bye-${m}`, name: '부전승', isBye: true };
+                    match.winner = p1;
+                    match.isBye = true;
+
+                    // 2라운드 슬롯에 본인의 캐릭터와 이름을 미리 올려둠
+                    if (totalRounds > 1) {
+                        const nextMatchIdx = Math.floor(m / 2);
+                        if (m % 2 === 0) roundsData[1][nextMatchIdx].p1 = p1;
+                        else roundsData[1][nextMatchIdx].p2 = p1;
+                    } else {
+                        championPlayer = p1;
+                    }
+                } else {
+                    match.p1 = list[playerCursor++];
+                    match.p2 = list[playerCursor++];
+                }
+            }
+
+            // 상단 배지 업데이트
+            const badgeEl = document.getElementById('tournamentSizeBadge');
+            if (badgeEl) {
+                badgeEl.textContent = byeCount > 0
+                    ? `${bracketSize}강 토너먼트 (${totalCount}명 참가 · 부전승 ${byeCount}명)`
+                    : `${bracketSize}강 토너먼트 (${totalCount}명 참가)`;
+            }
+        }
+
+        // 꼭대기 영광의 최종 우승자 트로피 단상 생성
+        function createChampionPodiumElement() {
+            const wrapper = document.createElement('div');
+            wrapper.id = 'champion-podium-slot';
+
+            if (championPlayer) {
+                const av = championPlayer.avatar;
+                wrapper.className = 'bg-gradient-to-b from-amber-100 via-yellow-50 to-white border-4 border-brand-orange rounded-3xl px-5 py-3 shadow-xl flex flex-col items-center justify-center min-w-[156px] animate-pop relative';
+                wrapper.innerHTML = `
+                    <div class="text-3xl -mt-1 mb-1 animate-bounce-slow">👑</div>
+                    <div class="w-12 h-12 rounded-2xl ${av.bg} border-3 ${av.border} flex items-center justify-center text-3xl shadow-sm mb-1">
+                        ${av.emoji}
+                    </div>
+                    <span class="text-[10px] font-title text-brand-orange bg-brand-yellow/40 px-2 py-0.5 rounded-full">최종 우승</span>
+                    <span class="font-title text-lg text-brand-navy mt-0.5">${escapeHtml(championPlayer.name)}</span>
+                `;
+            } else {
+                wrapper.className = 'bg-white/90 border-3 border-dashed border-brand-yellow rounded-3xl px-5 py-3 shadow-sm flex flex-col items-center justify-center min-w-[150px]';
+                wrapper.innerHTML = `
+                    <div class="text-3xl mb-1 opacity-75 animate-float">🏆</div>
+                    <span class="font-title text-xs text-brand-orange">영광의 우승자</span>
+                    <span class="text-[11px] text-gray-400 font-bold mt-0.5">누가 올라올까요?</span>
+                `;
+            }
+            return wrapper;
+        }
+
+        // ==========================================
+        // 3. 세로모드(Bottom-Up 피라미드) & 가로모드(양방향 대진표) 렌더링
+        // ==========================================
+
+        function getRoundTitle(roundIdx, totalRounds) {
+            const remaining = totalRounds - roundIdx;
+            if (remaining === 1) return "🔥 결승전";
+            if (remaining === 2) return "⚡ 준결승 (4강)";
+            const teams = Math.pow(2, remaining);
+            return `${teams}강전`;
+        }
+
+        // 인원수에 따른 카드 크기 밀도 단계 계산 (30명 등 32강일 때 가로 폭을 컴팩트하게 유지해 가독성 극대화)
+        function isCompactBracket() {
+            return roundsData.length >= 5; // 17명~32명 (32강)
+        }
+
+        function renderBracket() {
+            if (layoutMode === 'horizontal') {
+                renderHorizontalBracket();
+            } else {
+                renderVerticalBracket();
+            }
+
+            // DOM 배치 직후 한 화면 맞춤 및 연결선 그리기
+            requestAnimationFrame(() => {
+                fitBracketToScreen();
+            });
+        }
+
+        // [모드 1] 세로모드: 아래에서 위로 올라가는 피라미드
+        function renderVerticalBracket() {
+            const container = document.getElementById('pyramidContainer');
+            const compact = isCompactBracket();
+            container.className = `relative z-10 flex flex-col items-center ${compact ? 'gap-5' : 'gap-7 sm:gap-9'}`;
+            container.innerHTML = '';
+            const totalRounds = roundsData.length;
+
+            // 0. 맨 꼭대기: 최종 우승자 트로피 단상
+            const podiumRow = document.createElement('div');
+            podiumRow.className = 'flex flex-col items-center justify-center mb-1';
+            podiumRow.appendChild(createChampionPodiumElement());
+            container.appendChild(podiumRow);
+
+            // 1. 위층(결승전)부터 아래층(1라운드) 순서로 배치
+            for (let rIdx = totalRounds - 1; rIdx >= 0; rIdx--) {
+                const roundMatches = roundsData[rIdx];
+                const isFinal = rIdx === totalRounds - 1;
+
+                const rowWrapper = document.createElement('div');
+                rowWrapper.className = 'flex flex-col items-center w-full';
+
+                const roundBadge = document.createElement('div');
+                roundBadge.className = `font-title text-xs sm:text-sm px-3.5 py-0.5 rounded-full mb-2 shadow-2xs border-2 ${
+                    isFinal 
+                    ? 'bg-brand-yellow text-brand-navy border-brand-orange' 
+                    : 'bg-white/95 text-brand-blue border-brand-blue/20'
+                }`;
+                roundBadge.textContent = getRoundTitle(rIdx, totalRounds);
+                rowWrapper.appendChild(roundBadge);
+
+                const matchesRow = document.createElement('div');
+                matchesRow.className = `flex items-center justify-around w-full ${compact ? 'gap-2' : 'gap-4 sm:gap-7'}`;
+
+                roundMatches.forEach((match) => {
+                    const matchCard = createMatchCardElement(match, isFinal, 'vertical');
+                    matchesRow.appendChild(matchCard);
+                });
+
+                rowWrapper.appendChild(matchesRow);
+                container.appendChild(rowWrapper);
+            }
+        }
+
+        // [모드 2] 가로모드: 왼쪽(A조) -> 중앙(결승 & 우승 단상) <- 오른쪽(B조) 양방향 토너먼트
+        // 30명 대진표에서도 가로/세로 비율이 화면(16:9 와이드)과 완벽하게 맞아 훨씬 크게 보입니다!
+        function renderHorizontalBracket() {
+            const container = document.getElementById('pyramidContainer');
+            const compact = isCompactBracket();
+            container.className = `relative z-10 flex flex-row items-center justify-center ${compact ? 'gap-5' : 'gap-7 sm:gap-10'}`;
+            container.innerHTML = '';
+
+            const totalRounds = roundsData.length;
+
+            // 2명(1라운드 결승만 있는 경우) 예외 처리
+            if (totalRounds === 1) {
+                const centerCol = document.createElement('div');
+                centerCol.className = 'flex flex-col items-center gap-4';
+                centerCol.appendChild(createChampionPodiumElement());
+                centerCol.appendChild(createMatchCardElement(roundsData[0][0], true, 'horizontal'));
+                container.appendChild(centerCol);
+                return;
+            }
+
+            // 1. 왼쪽 그룹 (1라운드 ~ 준결승의 전반부 매치들: 왼쪽 끝 -> 중앙 방향)
+            for (let rIdx = 0; rIdx < totalRounds - 1; rIdx++) {
+                const roundMatches = roundsData[rIdx];
+                const halfCount = Math.ceil(roundMatches.length / 2);
+                const leftMatches = roundMatches.slice(0, halfCount);
+
+                const colWrapper = document.createElement('div');
+                colWrapper.className = 'flex flex-col items-center justify-around h-full';
+
+                const roundBadge = document.createElement('div');
+                roundBadge.className = 'font-title text-xs px-3 py-0.5 rounded-full mb-2 bg-white/95 text-brand-blue border-2 border-brand-blue/20 shadow-2xs';
+                roundBadge.textContent = getRoundTitle(rIdx, totalRounds);
+                colWrapper.appendChild(roundBadge);
+
+                const matchesCol = document.createElement('div');
+                matchesCol.className = `flex flex-col items-center justify-around flex-1 ${compact ? 'gap-2.5' : 'gap-4'}`;
+
+                leftMatches.forEach((match) => {
+                    matchesCol.appendChild(createMatchCardElement(match, false, 'horizontal'));
+                });
+
+                colWrapper.appendChild(matchesCol);
+                container.appendChild(colWrapper);
+            }
+
+            // 2. 정중앙: 영광의 우승 단상 + 결승전 매치
+            const centerCol = document.createElement('div');
+            centerCol.className = 'flex flex-col items-center justify-center gap-5 px-2';
+
+            centerCol.appendChild(createChampionPodiumElement());
+
+            const finalWrapper = document.createElement('div');
+            finalWrapper.className = 'flex flex-col items-center';
+            const finalBadge = document.createElement('div');
+            finalBadge.className = 'font-title text-sm px-4 py-0.5 rounded-full mb-2 bg-brand-yellow text-brand-navy border-2 border-brand-orange shadow-xs';
+            finalBadge.textContent = '🔥 결승전';
+            finalWrapper.appendChild(finalBadge);
+            finalWrapper.appendChild(createMatchCardElement(roundsData[totalRounds - 1][0], true, 'horizontal'));
+
+            centerCol.appendChild(finalWrapper);
+            container.appendChild(centerCol);
+
+            // 3. 오른쪽 그룹 (준결승 ~ 1라운드의 후반부 매치들: 중앙 <- 오른쪽 끝 방향)
+            for (let rIdx = totalRounds - 2; rIdx >= 0; rIdx--) {
+                const roundMatches = roundsData[rIdx];
+                const halfCount = Math.ceil(roundMatches.length / 2);
+                const rightMatches = roundMatches.slice(halfCount);
+
+                const colWrapper = document.createElement('div');
+                colWrapper.className = 'flex flex-col items-center justify-around h-full';
+
+                const roundBadge = document.createElement('div');
+                roundBadge.className = 'font-title text-xs px-3 py-0.5 rounded-full mb-2 bg-white/95 text-brand-blue border-2 border-brand-blue/20 shadow-2xs';
+                roundBadge.textContent = getRoundTitle(rIdx, totalRounds);
+                colWrapper.appendChild(roundBadge);
+
+                const matchesCol = document.createElement('div');
+                matchesCol.className = `flex flex-col items-center justify-around flex-1 ${compact ? 'gap-2.5' : 'gap-4'}`;
+
+                rightMatches.forEach((match) => {
+                    matchesCol.appendChild(createMatchCardElement(match, false, 'horizontal'));
+                });
+
+                colWrapper.appendChild(matchesCol);
+                container.appendChild(colWrapper);
+            }
+        }
+
+        // 대진표 전체가 스크롤 없이 한 화면(bracketViewport) 안에 꽉 차도록 비율 자동 조정
+        function fitBracketToScreen() {
+            const viewport = document.getElementById('bracketViewport');
+            const canvas = document.getElementById('bracketCanvas');
+            if (!viewport || !canvas) return;
+
+            // 원본 크기 측정을 위해 임시 초기화
+            canvas.style.transform = 'translate(0px, 0px) scale(1)';
+
+            const vWidth = viewport.clientWidth - 20;
+            const vHeight = viewport.clientHeight - 16;
+            const cWidth = canvas.scrollWidth;
+            const cHeight = canvas.scrollHeight;
+
+            if (cWidth > 0 && cHeight > 0 && vWidth > 0 && vHeight > 0) {
+                const scaleX = vWidth / cWidth;
+                const scaleY = vHeight / cHeight;
+                baseFitScale = Math.min(scaleX, scaleY, 1.15);
+            } else {
+                baseFitScale = 1;
+            }
+
+            if (!isZoomedIn) {
+                currentScale = baseFitScale;
+                panX = 0;
+                panY = 0;
+            }
+
+            applyCanvasTransform();
+            drawConnectors();
+        }
+        // 대결(Match) 카드 생성 (세로모드: 가로 나란히 [p1 VS p2] / 가로모드: 위아래 세로 [p1 / VS / p2])
+        function createMatchCardElement(match, isFinal, mode = 'vertical') {
+            const compact = isCompactBracket();
+            const card = document.createElement('div');
+            card.id = `match-${match.round}-${match.matchIndex}`;
+
+            const isVerticalStack = (mode === 'horizontal' && !isFinal);
+            card.className = `bg-white/95 rounded-2xl ${compact ? 'p-1.5' : 'p-2 sm:p-2.5'} shadow-md border-2 transition-all flex ${
+                isVerticalStack ? 'flex-col gap-1' : 'flex-row items-center gap-1.5 sm:gap-2'
+            } relative ${
+                isFinal ? 'border-brand-yellow ring-4 ring-brand-yellow/30 bg-amber-50/40' : 'border-gray-200'
+            }`;
+
+            const slot1 = createPlayerSlotElement(match, 1, isVerticalStack);
+            const vsBadge = document.createElement('div');
+            vsBadge.className = `shrink-0 ${compact ? 'w-5 h-5 text-[9px]' : 'w-6 h-6 text-[10px]'} rounded-full bg-gray-100 text-gray-500 font-title flex items-center justify-center border border-gray-200 mx-auto`;
+            vsBadge.textContent = 'VS';
+            const slot2 = createPlayerSlotElement(match, 2, isVerticalStack);
+
+            card.appendChild(slot1);
+            card.appendChild(vsBadge);
+            card.appendChild(slot2);
+
+            return card;
+        }
+
+        // 개별 참가자 슬롯 카드 (인원수에 따라 컴팩트 가로형 / 표준 미니 카드형 자동 최적화)
+        function createPlayerSlotElement(match, slotNum, isHorizontalRowStyle = false) {
+            const compact = isCompactBracket();
+            const player = slotNum === 1 ? match.p1 : match.p2;
+            const isWinner = player && !player.isBye && match.winner && match.winner.id === player.id;
+            const isLoser = player && !player.isBye && match.winner && match.winner.id !== player.id;
+            const isByeSlot = player && player.isBye;
+            const canClick = player && !isByeSlot && match.p1 && match.p2 && !match.isBye;
+
+            const btn = document.createElement('button');
+            btn.id = `slot-${match.round}-${match.matchIndex}-${slotNum}`;
+            btn.type = 'button';
+
+            // 가로모드이거나 30명(32강) 대규모일 때는 가로형 배지([아바타] [이름])를 사용해 폭과 높이를 극대화!
+            const useRowBadge = isHorizontalRowStyle || compact;
+
+            let baseClass = useRowBadge
+                ? `${compact ? 'w-[104px] px-2 py-1.5 min-h-[42px]' : 'w-[132px] px-2.5 py-2 min-h-[48px]'} rounded-xl font-bold transition-all flex flex-row items-center justify-start gap-2 relative overflow-hidden `
+                : "w-[96px] sm:w-[114px] p-2 rounded-xl font-bold transition-all flex flex-col items-center justify-center gap-1.5 relative overflow-hidden min-h-[86px] sm:min-h-[94px] ";
+
+            const avatarSizeClass = useRowBadge
+                ? (compact ? 'w-7 h-7 text-base rounded-lg' : 'w-8 h-8 text-lg rounded-xl')
+                : 'w-10 h-10 sm:w-11 sm:h-11 text-2xl rounded-2xl';
+
+            const nameAlignClass = useRowBadge ? 'text-left flex-1' : 'w-full text-center';
+            const nameTextClass = compact ? 'text-xs' : 'text-xs sm:text-sm';
+
+            if (!player) {
+                baseClass += "bg-gray-50/80 text-gray-300 border-2 border-dashed border-gray-200 cursor-default";
+                btn.innerHTML = `
+                    <div class="${avatarSizeClass} bg-gray-100 flex items-center justify-center text-gray-300 shrink-0">?</div>
+                    <span class="${nameAlignClass} italic font-normal text-[11px]">대기 중</span>
+                `;
+                btn.disabled = true;
+            } else if (isByeSlot) {
+                baseClass += "bg-blue-50/50 text-brand-blue/50 border-2 border-blue-100 cursor-default";
+                btn.innerHTML = `
+                    <div class="${avatarSizeClass} bg-blue-100/60 flex items-center justify-center text-[10px] font-title text-brand-blue/60 shrink-0">PASS</div>
+                    <span class="${nameAlignClass} font-title text-xs">부전승</span>
+                `;
+                btn.disabled = true;
+            } else {
+                const av = player.avatar;
+                if (isWinner) {
+                    const winBadgeText = match.isBye ? '부전승' : '승!';
+                    const winBadgeColor = match.isBye ? 'bg-brand-blue' : 'bg-brand-orange';
+                    baseClass += "bg-gradient-to-b from-brand-yellow to-amber-300 text-brand-navy border-2 border-brand-orange shadow-md cursor-pointer";
+                    btn.innerHTML = `
+                        <span class="absolute top-0.5 right-0.5 text-[9px] ${winBadgeColor} text-white font-title px-1.5 rounded-full shadow-2xs">${winBadgeText}</span>
+                        <div class="${avatarSizeClass} ${av.bg} border-2 ${av.border} flex items-center justify-center shrink-0 shadow-2xs">
+                            ${av.emoji}
+                        </div>
+                        <span class="${nameAlignClass} truncate ${nameTextClass} font-extrabold pr-4">${escapeHtml(player.name)}</span>
+                    `;
+                } else if (isLoser) {
+                    baseClass += "bg-gray-100 text-gray-400 border-2 border-transparent opacity-55 grayscale cursor-pointer";
+                    btn.innerHTML = `
+                        <div class="${avatarSizeClass} bg-gray-200 border-2 border-gray-300 flex items-center justify-center shrink-0">
+                            ${av.emoji}
+                        </div>
+                        <span class="${nameAlignClass} truncate ${nameTextClass} line-through">${escapeHtml(player.name)}</span>
+                    `;
+                } else if (canClick) {
+                    baseClass += "bg-white hover:bg-brand-mint/20 text-brand-navy border-2 border-brand-blue/30 hover:border-brand-mint active:scale-95 cursor-pointer shadow-2xs";
+                    btn.innerHTML = `
+                        <div class="${avatarSizeClass} ${av.bg} border-2 ${av.border} flex items-center justify-center shrink-0">
+                            ${av.emoji}
+                        </div>
+                        <span class="${nameAlignClass} truncate ${nameTextClass} font-extrabold">${escapeHtml(player.name)}</span>
+                    `;
+                } else {
+                    baseClass += "bg-emerald-50/70 text-brand-navy border-2 border-brand-mint/50 cursor-default";
+                    btn.innerHTML = `
+                        <span class="absolute top-0.5 right-0.5 text-[8px] bg-brand-mint text-brand-navy font-title px-1 rounded-full">진출</span>
+                        <div class="${avatarSizeClass} ${av.bg} border-2 ${av.border} flex items-center justify-center shrink-0">
+                            ${av.emoji}
+                        </div>
+                        <span class="${nameAlignClass} truncate ${nameTextClass} font-extrabold">${escapeHtml(player.name)}</span>
+                    `;
+                    btn.disabled = true;
+                }
+            }
+
+            if (canClick) {
+                btn.onclick = () => {
+                    if (hasMovedDuringDrag) {
+                        hasMovedDuringDrag = false;
+                        return;
+                    }
+                    handleSelectWinner(match.round, match.matchIndex, slotNum);
+                };
+            }
+
+            btn.className = baseClass;
+            return btn;
+        }
+
+        // 세로모드 & 가로모드 공용 SVG 브래킷 연결선 그리기
+        function drawConnectors() {
+            const svg = document.getElementById('bracketSvg');
+            const canvas = document.getElementById('bracketCanvas');
+            if (!svg || !canvas) return;
+
+            const canvasRect = canvas.getBoundingClientRect();
+            const unscaledW = canvas.offsetWidth;
+            const unscaledH = canvas.offsetHeight;
+            const scale = unscaledW > 0 ? (canvasRect.width / unscaledW) : 1;
+
+            svg.setAttribute('width', unscaledW);
+            svg.setAttribute('height', unscaledH);
+            svg.innerHTML = '';
+
+            const totalRounds = roundsData.length;
+
+            // 1. 각 라운드(r)에서 다음 라운드(r+1) 슬롯으로 이어지는 연결선
+            for (let r = 0; r < totalRounds - 1; r++) {
+                const currentRound = roundsData[r];
+                const halfCount = Math.ceil(currentRound.length / 2);
+
+                for (let m = 0; m < currentRound.length; m++) {
+                    const match = currentRound[m];
+                    const nextMatchIdx = Math.floor(m / 2);
+                    const targetSlotNum = (m % 2 === 0) ? 1 : 2;
+
+                    const sourceCard = document.getElementById(`match-${r}-${m}`);
+                    const targetSlot = document.getElementById(`slot-${r + 1}-${nextMatchIdx}-${targetSlotNum}`);
+
+                    if (sourceCard && targetSlot) {
+                        const sRect = sourceCard.getBoundingClientRect();
+                        const tRect = targetSlot.getBoundingClientRect();
+
+                        let d = '';
+                        if (layoutMode === 'vertical') {
+                            // 아래 매치 상단 중앙 -> 위 슬롯 하단 중앙
+                            const startX = (sRect.left + sRect.width / 2 - canvasRect.left) / scale;
+                            const startY = (sRect.top - canvasRect.top) / scale;
+                            const endX = (tRect.left + tRect.width / 2 - canvasRect.left) / scale;
+                            const endY = (tRect.bottom - canvasRect.top) / scale;
+                            const midY = startY + (endY - startY) / 2;
+                            d = `M ${startX} ${startY} V ${midY} H ${endX} V ${endY}`;
+                        } else {
+                            // 가로모드: 왼쪽 절반은 오른쪽(중앙)으로, 오른쪽 절반은 왼쪽(중앙)으로 연결
+                            const isLeftSide = m < halfCount;
+                            const startX = isLeftSide
+                                ? (sRect.right - canvasRect.left) / scale
+                                : (sRect.left - canvasRect.left) / scale;
+                            const startY = (sRect.top + sRect.height / 2 - canvasRect.top) / scale;
+
+                            const endX = isLeftSide
+                                ? (tRect.left - canvasRect.left) / scale
+                                : (tRect.right - canvasRect.left) / scale;
+                            const endY = (tRect.top + tRect.height / 2 - canvasRect.top) / scale;
+                            const midX = startX + (endX - startX) / 2;
+                            d = `M ${startX} ${startY} H ${midX} V ${endY} H ${endX}`;
+                        }
+
+                        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                        path.setAttribute('d', d);
+                        path.setAttribute('fill', 'none');
+                        path.setAttribute('stroke-linecap', 'round');
+                        path.setAttribute('stroke-linejoin', 'round');
+
+                        if (match.winner) {
+                            path.setAttribute('stroke', '#F77F00');
+                            path.setAttribute('stroke-width', '4');
+                        } else {
+                            path.setAttribute('stroke', '#CBD5E1');
+                            path.setAttribute('stroke-width', '2.5');
+                        }
+                        path.id = `conn-${r}-${m}`;
+                        svg.appendChild(path);
+                    }
+                }
+            }
+
+            // 2. 결승전 매치에서 맨 위 우승자 단상(Champion Podium)으로 올라가는 황금 연결선
+            const finalRoundIdx = totalRounds - 1;
+            const finalCard = document.getElementById(`match-${finalRoundIdx}-0`);
+            const podiumEl = document.getElementById('champion-podium-slot');
+
+            if (finalCard && podiumEl) {
+                const fRect = finalCard.getBoundingClientRect();
+                const pRect = podiumEl.getBoundingClientRect();
+
+                const startX = (fRect.left + fRect.width / 2 - canvasRect.left) / scale;
+                const startY = (fRect.top - canvasRect.top) / scale;
+                const endX = (pRect.left + pRect.width / 2 - canvasRect.left) / scale;
+                const endY = (pRect.bottom - canvasRect.top) / scale;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const d = `M ${startX} ${startY} L ${endX} ${endY}`;
+                path.setAttribute('d', d);
+                path.setAttribute('fill', 'none');
+                path.setAttribute('stroke-linecap', 'round');
+
+                if (championPlayer) {
+                    path.setAttribute('stroke', '#F77F00');
+                    path.setAttribute('stroke-width', '5');
+                } else {
+                    path.setAttribute('stroke', '#FDE68A');
+                    path.setAttribute('stroke-width', '3.5');
+                    path.setAttribute('stroke-dasharray', '6 6');
+                }
+                path.id = `conn-final`;
+                svg.appendChild(path);
+            }
+        }
+
+        // ==========================================
+        // 4. 승자 선택 및 아래->위 진출 애니메이션 처리
+        // ==========================================
+
+        function handleSelectWinner(roundIdx, matchIdx, slotNum) {
+            if (isAnimating) return;
+
+            const match = roundsData[roundIdx][matchIdx];
+            const selectedWinner = slotNum === 1 ? match.p1 : match.p2;
+
+            // 이미 같은 승자가 선택되어 있다면 무시
+            if (match.winner && match.winner.id === selectedWinner.id) return;
+
+            // 기존에 다른 승자가 선택되어 있었다면 상위 라운드 기록 초기화
+            if (match.winner && match.winner.id !== selectedWinner.id) {
+                clearDownstream(roundIdx, matchIdx, match.winner.id);
+            }
+
+            match.winner = selectedWinner;
+            const isFinal = roundIdx === roundsData.length - 1;
+
+            if (isFinal) {
+                // 결승전 승리 -> 꼭대기 우승자 단상으로 날아가는 애니메이션 후 축하 모달
+                const sourceEl = document.getElementById(`slot-${roundIdx}-${matchIdx}-${slotNum}`);
+                const podiumEl = document.getElementById('champion-podium-slot');
+
+                if (sourceEl && podiumEl) {
+                    isAnimating = true;
+                    animateWinnerAdvance(sourceEl, podiumEl, selectedWinner, () => {
+                        championPlayer = selectedWinner;
+                        renderBracket();
+                        isAnimating = false;
+                        triggerChampionCelebration(selectedWinner);
+                    });
+                } else {
+                    championPlayer = selectedWinner;
+                    renderBracket();
+                    triggerChampionCelebration(selectedWinner);
+                }
+                return;
+            }
+
+            // 다음(위쪽) 라운드 좌표 계산
+            const nextRoundIdx = roundIdx + 1;
+            const nextMatchIdx = Math.floor(matchIdx / 2);
+            const nextSlotNum = (matchIdx % 2 === 0) ? 1 : 2;
+
+            const sourceEl = document.getElementById(`slot-${roundIdx}-${matchIdx}-${slotNum}`);
+            const targetEl = document.getElementById(`slot-${nextRoundIdx}-${nextMatchIdx}-${nextSlotNum}`);
+
+            if (sourceEl && targetEl) {
+                isAnimating = true;
+                animateWinnerAdvance(sourceEl, targetEl, selectedWinner, () => {
+                    // 아바타와 이름이 담긴 player 객체 전체를 위쪽 슬롯에 배정
+                    if (nextSlotNum === 1) {
+                        roundsData[nextRoundIdx][nextMatchIdx].p1 = selectedWinner;
+                    } else {
+                        roundsData[nextRoundIdx][nextMatchIdx].p2 = selectedWinner;
+                    }
+
+                    renderBracket();
+
+                    // 도착지 슬롯 황금빛 펄스 효과
+                    const newTargetEl = document.getElementById(`slot-${nextRoundIdx}-${nextMatchIdx}-${nextSlotNum}`);
+                    if (newTargetEl) {
+                        newTargetEl.classList.add('animate-pulse-glow');
+                        setTimeout(() => newTargetEl.classList.remove('animate-pulse-glow'), 1500);
+                    }
+
+                    // 위로 올라가는 연결선 하이라이트 애니메이션
+                    const conn = document.getElementById(`conn-${roundIdx}-${matchIdx}`);
+                    if (conn) {
+                        conn.classList.add('connector-active');
+                    }
+
+                    isAnimating = false;
+                });
+            } else {
+                if (nextSlotNum === 1) roundsData[nextRoundIdx][nextMatchIdx].p1 = selectedWinner;
+                else roundsData[nextRoundIdx][nextMatchIdx].p2 = selectedWinner;
+                renderBracket();
+            }
+        }
+
+        // 아래에서 위로 아바타 + 이름표 카드가 날아가는 플라잉 애니메이션
+        function animateWinnerAdvance(sourceEl, targetEl, playerObj, onComplete) {
+            const sRect = sourceEl.getBoundingClientRect();
+            const tRect = targetEl.getBoundingClientRect();
+            const av = playerObj.avatar;
+
+            // 플라잉 아바타 카드 생성
+            const badge = document.createElement('div');
+            badge.className = 'flying-badge bg-gradient-to-b from-brand-yellow to-amber-300 text-brand-navy font-title p-2 rounded-2xl shadow-2xl border-3 border-white flex flex-col items-center justify-center gap-1';
+            badge.innerHTML = `
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl ${av.bg} border-2 ${av.border} flex items-center justify-center text-2xl sm:text-3xl shadow-xs">
+                    ${av.emoji}
+                </div>
+                <span class="text-xs sm:text-sm font-extrabold truncate max-w-full px-1">${escapeHtml(playerObj.name)}</span>
+            `;
+
+            badge.style.left = `${sRect.left}px`;
+            badge.style.top = `${sRect.top}px`;
+            badge.style.width = `${sRect.width}px`;
+            badge.style.height = `${sRect.height}px`;
+
+            document.body.appendChild(badge);
+
+            // 강제 리플로우
+            badge.getBoundingClientRect();
+
+            // 목적지 중앙 좌표 계산
+            const targetCenterX = tRect.left + (tRect.width - sRect.width) / 2;
+            const targetCenterY = tRect.top + (tRect.height - sRect.height) / 2;
+
+            requestAnimationFrame(() => {
+                badge.style.left = `${targetCenterX}px`;
+                badge.style.top = `${targetCenterY}px`;
+                badge.style.transform = 'scale(1.12)';
+            });
+
+            setTimeout(() => {
+                badge.remove();
+                onComplete();
+            }, 700);
+        }
+
+        // 승자를 번복했을 때 상위 라운드 및 우승 단상에 올라가 있던 이전 승자 기록 지우기
+        function clearDownstream(roundIdx, matchIdx, oldWinnerId) {
+            if (championPlayer && championPlayer.id === oldWinnerId) {
+                championPlayer = null;
+            }
+            let r = roundIdx + 1;
+            let m = Math.floor(matchIdx / 2);
+            while (r < roundsData.length) {
+                const match = roundsData[r][m];
+                if (match.p1 && match.p1.id === oldWinnerId) match.p1 = null;
+                if (match.p2 && match.p2.id === oldWinnerId) match.p2 = null;
+                if (match.winner && match.winner.id === oldWinnerId) {
+                    match.winner = null;
+                }
+                m = Math.floor(m / 2);
+                r++;
+            }
+        }
+
+        // ==========================================
+        // 5. 우승자 축하 컨페티 및 모달 제어
+        // ==========================================
+
+        function triggerChampionCelebration(championObj) {
+            const av = championObj.avatar;
+            const avatarBox = document.getElementById('championAvatarDisplay');
+            avatarBox.className = `w-24 h-24 rounded-3xl flex items-center justify-center text-5xl shadow-lg border-4 ${av.border} ${av.bg} mb-3`;
+            avatarBox.textContent = av.emoji;
+
+            document.getElementById('championNameDisplay').textContent = championObj.name;
+            const modal = document.getElementById('championModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            // 화려한 꽃가루(Confetti) 발사
+            const duration = 3 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 6,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#FFD166', '#06D6A0', '#EF476F', '#118AB2', '#F77F00']
+                });
+                confetti({
+                    particleCount: 6,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#FFD166', '#06D6A0', '#EF476F', '#118AB2', '#F77F00']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function closeChampionModal() {
+            const modal = document.getElementById('championModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function replaySamePlayers() {
+            closeChampionModal();
+            buildBracketData(currentPlayers, true);
+            renderBracket();
+        }
+
+        // ==========================================
+        // 6. 확인 모달 (다시 섞기 / 처음으로)
+        // ==========================================
+
+        function openConfirmModal(type) {
+            const modal = document.getElementById('confirmModal');
+            const icon = document.getElementById('confirmIcon');
+            const title = document.getElementById('confirmTitle');
+            const desc = document.getElementById('confirmDesc');
+            const actionBtn = document.getElementById('confirmActionBtn');
+
+            if (type === 'shuffle') {
+                icon.textContent = '🎲';
+                title.textContent = '대진을 다시 섞을까요?';
+                desc.textContent = '현재 참가자들로 무작위 대진표를 새로 만듭니다.';
+                actionBtn.className = 'btn-toy flex-1 bg-brand-blue text-white font-title py-3 rounded-xl';
+                actionBtn.onclick = () => {
+                    closeConfirmModal();
+                    buildBracketData(currentPlayers, true);
+                    renderBracket();
+                };
+            } else {
+                icon.textContent = '🏠';
+                title.textContent = '처음 화면으로 갈까요?';
+                desc.textContent = '진행 중인 대진표가 사라지고 참가자 설정 화면으로 돌아갑니다.';
+                actionBtn.className = 'btn-toy flex-1 bg-brand-pink text-white font-title py-3 rounded-xl';
+                actionBtn.onclick = () => {
+                    closeConfirmModal();
+                    document.body.classList.remove('bracket-active');
+                    const mainEl = document.querySelector('main');
+                    mainEl.classList.add('p-4', 'sm:p-6');
+                    mainEl.classList.remove('p-2', 'sm:p-3', 'overflow-hidden', 'h-[calc(100vh-76px)]');
+
+                    document.getElementById('bracketView').classList.add('hidden');
+                    document.getElementById('bracketView').classList.remove('flex');
+                    document.getElementById('headerControls').classList.add('hidden');
+                    document.getElementById('setupView').classList.remove('hidden');
+                };
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // XSS 방지용 이스케이프 유틸리티
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
